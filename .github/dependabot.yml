@@ -21,11 +21,16 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 15
+    ignore:
+      # swagger-core 3 requires Jackson 3 and cannot share a classpath with
+      # swagger-core 2, which Spring Boot 3 / springdoc 2 applications still
+      # bring in. Stay on the maintained 2.2.x line until Spring Boot 4 is common.
+      - dependency-name: "io.swagger.core.v3:*"
+        update-types: ["version-update:semver-major"]
     groups:
       all:
-        exclude-patterns:
-          # uses jackson 3, we still depend on jackson 2
-          - "io.swagger.core.v3:*"
+        patterns:
+          - "*"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
