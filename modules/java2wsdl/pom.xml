@@ -90,6 +90,12 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <!-- The JAXB runtime that jaxws-tools needs; its own repackaged copy
+             (com.sun.xml.bind:jaxb-impl) is excluded in the parent POM. -->
+        <dependency>
+            <groupId>org.glassfish.jaxb</groupId>
+            <artifactId>jaxb-runtime</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.glassfish.jaxb</groupId>
             <artifactId>jaxb-xjc</artifactId>

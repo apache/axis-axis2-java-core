@@ -24,8 +24,6 @@ updates:
     groups:
       all:
         exclude-patterns:
-          # we aren't compatible with latest here, excluded here so that it doesn't block the other updates
-          - "org.glassfish.jaxb:*"
           # uses jackson 3, we still depend on jackson 2
           - "io.swagger.core.v3:*"
   - package-ecosystem: "github-actions"

@@ -106,12 +106,13 @@ public class TypeSubstitutionTests {
 	QName appleResponse = element.getElementQName();
         TestLogger.logger.debug("appleResponse: " + appleResponse);
 	iter = null;
-        iter = element.getChildElements(new QName(NS, "return"));
+        // "return" is a local element of an unqualified schema, so it carries no
+        // namespace. JAXB RI 4.0.0 - 4.0.3 wrongly put it in the default namespace.
+        iter = element.getChildElements(new QName("return"));
 
         // check value1
         assertTrue(iter.hasNext());
         SOAPElement returnElement = (SOAPElement)iter.next();
-        // {http://apple.org}return	
         QName returnName = returnElement.getElementQName();
         TestLogger.logger.debug("returnName: " + returnName);
 	// {http://apple.org}fuji
