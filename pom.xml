@@ -470,10 +470,10 @@
         <!-- fi.version removed: AXIS2-6105 -->
         <google.gson.version>2.15.0</google.gson.version>
         <groovy.version>6.0.1</groovy.version>
-        <httpcore.version>5.5</httpcore.version>
+        <httpcore.version>5.5.1</httpcore.version>
         <httpclient.version>5.6.5</httpclient.version>
         <jaxbri.version>4.0.9</jaxbri.version>
-        <jetty.version>12.1.15</jetty.version>
+        <jetty.version>12.1.16</jetty.version>
         <!-- jibx.version removed: AXIS2-6105 -->
         <maven.archiver.version>3.6.6</maven.archiver.version>
         <maven.version>3.10.2</maven.version>
@@ -854,7 +854,7 @@
             <dependency>
                 <groupId>org.codehaus.plexus</groupId>
                 <artifactId>plexus-utils</artifactId>
-                <version>4.2.0</version>
+                <version>4.3.0</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.logging.log4j</groupId>
@@ -1655,7 +1655,7 @@ $${type_declaration}</template></templates>]]></value>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>tidy-maven-plugin</artifactId>
-                <version>1.5.0</version>
+                <version>1.5.1</version>
                 <executions>
                     <execution>
                         <goals>
