@@ -514,12 +514,74 @@ public class HandlerChainProcessorTests extends TestCase {
         HandlerChainProcessor processor = new HandlerChainProcessor(handlers, Protocol.soap11);
         MessageContext mc1 = new MessageContext();
         mc1.setMEPContext(new MEPContext(mc1));
-        processor.processChain(mc1.getMEPContext(),
+        boolean dispatch = processor.processChain(mc1.getMEPContext(),
                                HandlerChainProcessor.Direction.OUT,
                                HandlerChainProcessor.MEP.REQUEST,
                                false);
 
         assertEquals("L2m:L1m:L1c:L2c:", result);
+        assertFalse("a one-way message must not be sent after a handler returns false",
+                    dispatch);
+    }
+
+    /*
+     * incoming request (we must be on the server), response NOT expected (one-way)
+     * a middle Handler.handleMessage returns false
+     * processing expected:  SOAP and Logical up to the refusal, close, and the
+     * chain reports failure so that the endpoint is not invoked
+     */
+    public void testHandleMessage_false_onewayInbound() {
+
+        // reset result
+        result = "";
+
+        // we want one false response:
+        soaphandler1_MessageResultDesired = ResultDesired.FALSE;
+        soaphandler1_FaultResultDesired = ResultDesired.TRUE;
+        soaphandler2_MessageResultDesired = ResultDesired.TRUE;
+        soaphandler2_FaultResultDesired = ResultDesired.TRUE;
+        logicalhandler1_MessageResultDesired = ResultDesired.TRUE;
+        logicalhandler1_FaultResultDesired = ResultDesired.TRUE;
+        logicalhandler2_MessageResultDesired = ResultDesired.TRUE;
+        logicalhandler2_FaultResultDesired = ResultDesired.TRUE;
+
+        HandlerChainProcessor processor = new HandlerChainProcessor(handlers, Protocol.soap11);
+        MessageContext mc1 = new MessageContext();
+        mc1.setMEPContext(new MEPContext(mc1));
+        boolean dispatch = processor.processChain(mc1.getMEPContext(),
+                               HandlerChainProcessor.Direction.IN,
+                               HandlerChainProcessor.MEP.REQUEST,
+                               false);
+
+        assertEquals("S2m:S1m:S1c:S2c:", result);
+        assertFalse("a one-way endpoint must not be invoked after a handler returns false",
+                    dispatch);
+    }
+
+    /*
+     * incoming request (we must be on the server), response NOT expected (one-way)
+     * every handler returns true: the chain must still report success
+     */
+    public void testHandleMessage_true_onewayInbound() {
+
+        result = "";
+
+        soaphandler1_MessageResultDesired = ResultDesired.TRUE;
+        soaphandler1_FaultResultDesired = ResultDesired.TRUE;
+        soaphandler2_MessageResultDesired = ResultDesired.TRUE;
+        soaphandler2_FaultResultDesired = ResultDesired.TRUE;
+        logicalhandler1_MessageResultDesired = ResultDesired.TRUE;
+        logicalhandler1_FaultResultDesired = ResultDesired.TRUE;
+        logicalhandler2_MessageResultDesired = ResultDesired.TRUE;
+        logicalhandler2_FaultResultDesired = ResultDesired.TRUE;
+
+        HandlerChainProcessor processor = new HandlerChainProcessor(handlers, Protocol.soap11);
+        MessageContext mc1 = new MessageContext();
+        mc1.setMEPContext(new MEPContext(mc1));
+        assertTrue(processor.processChain(mc1.getMEPContext(),
+                               HandlerChainProcessor.Direction.IN,
+                               HandlerChainProcessor.MEP.REQUEST,
+                               false));
     }
 
     /*

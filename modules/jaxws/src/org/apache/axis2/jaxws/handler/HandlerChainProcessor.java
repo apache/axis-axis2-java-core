@@ -379,6 +379,14 @@ public class HandlerChainProcessor {
                     //But do return failure so that we know not to send to server
                     return false;
                 }
+                // A handler that returns false stops a one-way message just as
+                // one that throws does (JAX-WS 9.3.2.1): there is no response
+                // to reverse into, but the message must not be dispatched.
+                // Handlers reject unauthenticated requests this way, so
+                // returning true here would run the endpoint past the check.
+                if (result == FAILED) {
+                    return false;
+                }
             }
             else {
                 // it's a response, so we can safely assume that 
