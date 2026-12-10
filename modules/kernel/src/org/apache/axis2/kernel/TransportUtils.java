@@ -36,8 +36,10 @@ import org.apache.axiom.soap.SOAPFactory;
 import org.apache.axiom.soap.SOAPModelBuilder;
 import org.apache.axis2.AxisFault;
 import org.apache.axis2.Constants;
+import org.apache.axis2.builder.BoundedInputStream;
 import org.apache.axis2.builder.Builder;
 import org.apache.axis2.builder.BuilderUtil;
+import org.apache.axis2.builder.RequestSizeLimits;
 import org.apache.axis2.context.MessageContext;
 import org.apache.axis2.context.OperationContext;
 import org.apache.axis2.deployment.DeploymentConstants;
@@ -207,6 +209,13 @@ public class TransportUtils {
     private static OMElement createDefaultDocumentElement(MessageContext msgContext,
                                                           InputStream inStream, String type) {
         OMElement documentElement;
+        // No builder is registered for this content type, but the body is still
+        // parsed, and the caller chooses the content type. Apply the ceiling
+        // SOAPBuilder and ApplicationXMLBuilder apply, or it is avoided by
+        // sending a type nobody registered.
+        inStream = BoundedInputStream.wrap(inStream, RequestSizeLimits.resolve(msgContext,
+                RequestSizeLimits.SOAP_MAX_REQUEST_SIZE,
+                RequestSizeLimits.DEFAULT_SOAP_MAX_REQUEST_SIZE));
         if (msgContext.isDoingREST()) {
             if (log.isDebugEnabled()) {
                 log.debug("Could not find a Builder for type (" + type + ").  Using REST.");

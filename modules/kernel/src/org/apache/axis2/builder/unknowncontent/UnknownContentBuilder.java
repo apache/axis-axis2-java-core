@@ -27,7 +27,9 @@ import org.apache.axiom.om.OMAbstractFactory;
 import org.apache.axiom.om.OMElement;
 import org.apache.axiom.om.OMFactory;
 import org.apache.axis2.AxisFault;
+import org.apache.axis2.builder.BoundedInputStream;
 import org.apache.axis2.builder.Builder;
+import org.apache.axis2.builder.RequestSizeLimits;
 import org.apache.axis2.context.MessageContext;
 
 public class UnknownContentBuilder implements Builder {
@@ -48,8 +50,16 @@ public class UnknownContentBuilder implements Builder {
 			messageContext.setDoingMTOM(false);
 			return factory.createOMElement(unknownContentDataSource, UnknownContentOMDataSource.unknownContentQName);
 		}
+		// The body is not parsed here, but whoever reads the data handler
+		// reads the transport stream, and the caller reaches this builder with
+		// any content type nobody registered. Bound it like the other builders;
+		// soapMaxRequestSize=-1 restores unbounded pass-through. The SwA branch
+		// above reads a part of an already-bounded multipart body.
+		long maxRequestSize = RequestSizeLimits.resolve(messageContext,
+				RequestSizeLimits.SOAP_MAX_REQUEST_SIZE,
+				RequestSizeLimits.DEFAULT_SOAP_MAX_REQUEST_SIZE);
 		InputStreamDataSource inStreamDataSource = new InputStreamDataSource(
-				inputStream);
+				BoundedInputStream.wrap(inputStream, maxRequestSize));
 		inStreamDataSource.setType(contentType);
 		DataHandler dataHandler = new DataHandler(inStreamDataSource);
 		UnknownContentOMDataSource unknownContentDataSource = new UnknownContentOMDataSource(

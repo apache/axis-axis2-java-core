@@ -20,11 +20,16 @@
 package org.apache.axis2.builder;
 
 import junit.framework.TestCase;
+import org.apache.axiom.om.OMElement;
+import org.apache.axiom.om.OMSourcedElement;
 import org.apache.axiom.soap.SOAPEnvelope;
+import org.apache.axis2.builder.unknowncontent.UnknownContentBuilder;
+import org.apache.axis2.builder.unknowncontent.UnknownContentOMDataSource;
 import org.apache.axis2.context.ConfigurationContext;
 import org.apache.axis2.context.MessageContext;
 import org.apache.axis2.description.Parameter;
 import org.apache.axis2.engine.AxisConfiguration;
+import org.apache.axis2.kernel.TransportUtils;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -205,6 +210,96 @@ public class RequestSizeLimitsTest extends TestCase {
         assertNotNull(new DataSourceBuilder().processDocument(
                 new ByteArrayInputStream(new byte[8]), "application/octet-stream",
                 messageContext));
+    }
+
+    /**
+     * A content type with no registered builder falls through to a default SOAP
+     * or POX parse in TransportUtils, which has to honour the same ceiling.
+     */
+    public void testUnregisteredContentTypeIsBoundedForSOAP() throws Exception {
+        axisConfiguration.addParameter(
+                new Parameter(RequestSizeLimits.SOAP_MAX_REQUEST_SIZE, "256"));
+        try {
+            buildWithoutABuilder(soapBody(4096));
+            fail("An over-sized body with an unregistered content type was read in full");
+        } catch (Exception e) {
+            assertExceedsCeiling(e);
+        }
+    }
+
+    public void testUnregisteredContentTypeIsBoundedForREST() throws Exception {
+        axisConfiguration.addParameter(
+                new Parameter(RequestSizeLimits.SOAP_MAX_REQUEST_SIZE, "256"));
+        messageContext.setDoingREST(true);
+        try {
+            buildWithoutABuilder("<a>" + padding(4096) + "</a>");
+            fail("An over-sized body with an unregistered content type was read in full");
+        } catch (Exception e) {
+            assertExceedsCeiling(e);
+        }
+    }
+
+    public void testUnregisteredContentTypeAcceptsABodyUnderTheCeiling() throws Exception {
+        axisConfiguration.addParameter(
+                new Parameter(RequestSizeLimits.SOAP_MAX_REQUEST_SIZE, "256"));
+        assertNotNull(buildWithoutABuilder(soapBody(8)));
+    }
+
+    /**
+     * The opt-in fallback builder hands the stream on as a data handler instead
+     * of parsing it, so the ceiling has to travel with the stream.
+     */
+    public void testUnknownContentBuilderIsBounded() throws Exception {
+        axisConfiguration.addParameter(
+                new Parameter(RequestSizeLimits.SOAP_MAX_REQUEST_SIZE, "64"));
+        try {
+            readUnknownContent(4096);
+            fail("An over-sized body was read in full through the fallback builder");
+        } catch (Exception e) {
+            assertExceedsCeiling(e);
+        }
+    }
+
+    public void testUnknownContentBuilderAcceptsABodyUnderTheCeiling() throws Exception {
+        axisConfiguration.addParameter(
+                new Parameter(RequestSizeLimits.SOAP_MAX_REQUEST_SIZE, "64"));
+        assertEquals(8, readUnknownContent(8));
+    }
+
+    private int readUnknownContent(int length) throws Exception {
+        OMSourcedElement element = (OMSourcedElement) new UnknownContentBuilder().processDocument(
+                new ByteArrayInputStream(new byte[length]), "application/x-no-such-builder",
+                messageContext);
+        InputStream in = ((UnknownContentOMDataSource) element.getDataSource())
+                .getContent().getInputStream();
+        int total = 0;
+        byte[] buffer = new byte[512];
+        for (int n; (n = in.read(buffer)) != -1; ) {
+            total += n;
+        }
+        return total;
+    }
+
+    private OMElement buildWithoutABuilder(String body) throws Exception {
+        OMElement element = TransportUtils.createDocumentElement(
+                "application/x-no-such-builder", messageContext,
+                new ByteArrayInputStream(body.getBytes("UTF-8")));
+        // The fallback parses lazily; read the body the way a receiver does.
+        element.build();
+        return element;
+    }
+
+    private static String soapBody(int length) {
+        return "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body><a>"
+                + padding(length) + "</a></s:Body></s:Envelope>";
+    }
+
+    private static String padding(int length) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < length; i++) {
+            sb.append('A');
+        }
+        return sb.toString();
     }
 
     /** Builds an application/xml body and reads its content the way a receiver does. */

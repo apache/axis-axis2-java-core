@@ -417,7 +417,9 @@ migration from `commons-fileupload` 1.x to `commons-fileupload2` in
     Every builder that reads the stream has to be bounded, not just the ones
     whose limits were reported: the caller picks which builder runs by choosing
     the Content-Type, so a ceiling on the form builders alone is avoided by
-    sending `multipart/related` instead.
+    sending `multipart/related` instead. The same holds for a Content-Type with
+    no registered builder: the default SOAP/POX fall-through and the opt-in
+    `UnknownContentBuilder` both apply `soapMaxRequestSize`.
     Multipart temp files are now deleted rather than accumulating: form-field
     parts as soon as their text is read, file parts once the item backing the
     `DataHandler` is unreachable.
