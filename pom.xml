@@ -469,20 +469,20 @@
         <commons.logging.version>1.4.0</commons.logging.version>
         <!-- fi.version removed: AXIS2-6105 -->
         <google.gson.version>2.15.0</google.gson.version>
-        <groovy.version>6.0.1</groovy.version>
+        <groovy.version>6.0.2</groovy.version>
         <httpcore.version>5.5.1</httpcore.version>
         <httpclient.version>5.7</httpclient.version>
         <jaxbri.version>4.0.10</jaxbri.version>
         <jetty.version>12.1.16</jetty.version>
         <!-- jibx.version removed: AXIS2-6105 -->
-        <maven.archiver.version>3.6.6</maven.archiver.version>
+        <maven.archiver.version>3.7.0</maven.archiver.version>
         <maven.version>3.10.3</maven.version>
         <rhino.version>1.9.3</rhino.version>
         <slf4j.version>2.0.20</slf4j.version>
-        <spring.version>7.1.0</spring.version>
+        <spring.version>7.1.1</spring.version>
         <wsdl4j.version>1.6.3</wsdl4j.version>
         <xmlbeans.version>5.4.1</xmlbeans.version>
-        <xmlunit.version>2.14.0</xmlunit.version>
+        <xmlunit.version>2.14.1</xmlunit.version>
         <xml_resolver.version>1.2</xml_resolver.version>
         <commons.cli.version>1.11.0</commons.cli.version>
         <!-- The build failing if tests are skipped is very annoying -->
@@ -1111,7 +1111,7 @@
                 </plugin>
                 <plugin>
                     <artifactId>maven-source-plugin</artifactId>
-                    <version>3.4.0</version>
+                    <version>3.5.0</version>
                 </plugin>
                 <plugin>
                     <artifactId>maven-surefire-plugin</artifactId>
