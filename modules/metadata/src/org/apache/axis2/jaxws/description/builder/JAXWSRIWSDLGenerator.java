@@ -38,6 +38,7 @@ import org.apache.axis2.kernel.http.HTTPConstants;
 import org.apache.axis2.util.SchemaUtil;
 import org.apache.axis2.wsdl.WSDLConstants;
 import org.apache.axis2.wsdl.WSDLUtil;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.ws.commons.schema.XmlSchema;
@@ -65,6 +66,8 @@ import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.net.URLDecoder;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.security.PrivilegedAction;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -130,9 +133,7 @@ public class JAXWSRIWSDLGenerator implements SchemaSupplier, WSDLSupplier {
         }
         File tempFile = (File) axisConfiguration.getParameterValue(
                 Constants.Configuration.ARTIFACTS_TEMP_DIR);
-        if (tempFile == null) {
-            tempFile = new File(getProperty_doPriv("java.io.tmpdir"), "_axis2");
-        }
+        File privateTempDir = null;
 
         Parameter servletConfigParam = axisConfiguration
                 .getParameter(HTTPConstants.HTTP_SERVLETCONFIG);
@@ -157,12 +158,20 @@ public class JAXWSRIWSDLGenerator implements SchemaSupplier, WSDLSupplier {
                     " WsGen classpath: " +
                     classPath);
         }
-        String localOutputDirectory = tempFile.getAbsolutePath() + className
-                + "_" + axisService.getName();
-        if (log.isDebugEnabled()) {
-            log.debug("Output directory for generated WSDL file: " + localOutputDirectory);
-        }
         try {
+            if (tempFile == null) {
+                // java.io.tmpdir can be shared with other local accounts, and every WSDL and
+                // schema file in the output directory is read back. Do not use a predictable
+                // name there, which another account could have created beforehand.
+                privateTempDir = Files.createTempDirectory(
+                        Paths.get(getProperty_doPriv("java.io.tmpdir")), "_axis2").toFile();
+                tempFile = new File(privateTempDir, "_axis2");
+            }
+            String localOutputDirectory = tempFile.getAbsolutePath() + className
+                    + "_" + axisService.getName();
+            if (log.isDebugEnabled()) {
+                log.debug("Output directory for generated WSDL file: " + localOutputDirectory);
+            }
 
             if (log.isDebugEnabled()) {
                 log.debug("Generating new WSDL Definition");
@@ -190,8 +199,14 @@ public class JAXWSRIWSDLGenerator implements SchemaSupplier, WSDLSupplier {
                         "the implementation class: " + className);
             }
             docMap = readInSchema(localOutputDirectory, catalogManager);
+            if (privateTempDir != null) {
+                // The schema files are read again when an AxisService is built from the
+                // Definition, so they are kept until the JVM exits.
+                FileUtils.forceDeleteOnExit(privateTempDir);
+            }
         }
         catch (Throwable t) {
+            FileUtils.deleteQuietly(privateTempDir);
             String msg =
                     "Error occurred generating WSDL file for Web service implementation class " +
                             "{" + className + "}";

@@ -30,6 +30,7 @@ import org.apache.axis2.engine.AxisConfiguration;
 import org.apache.axis2.engine.AxisConfigurator;
 import org.apache.axis2.kernel.http.HTTPConstants;
 import org.apache.axis2.util.Loader;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -43,6 +44,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.HashMap;
 
 /**
@@ -54,6 +57,7 @@ public class WarBasedAxisConfigurator extends DeploymentEngine implements AxisCo
 
     private static final Log log = LogFactory.getLog(WarBasedAxisConfigurator.class);
     private ServletConfig config;
+    private File privateTempDir;
 
     /**
      * The name of the init parameter (axis2.xml.path) that can be used to override the default location for the axis2.xml file. When both this init parameter, and the axis2.xml.url init parameters are not specified in the axis servlet init-parameter, the default location of ${app}/WEB-INF/conf/axis2.xml is used.
@@ -166,11 +170,16 @@ public class WarBasedAxisConfigurator extends DeploymentEngine implements AxisCo
             if (f.exists() || f.mkdirs()) {
                 param.setValue(f);
             } else {
-                f = new File(System.getProperty("java.io.tmpdir"), "_axis2");
-                if (f.exists() || f.mkdirs()) {
+                // java.io.tmpdir can be shared with other local accounts. The generated WSDL
+                // goes next to this directory, so its parent has to be private too.
+                try {
+                    privateTempDir = Files.createTempDirectory(
+                            Paths.get(System.getProperty("java.io.tmpdir")), "_axis2").toFile();
+                    f = new File(privateTempDir, "_axis2");
+                    Files.createDirectory(f.toPath());
                     param.setValue(f);
-                } else {
-                    throw new DeploymentException("Unable to create a temporary working directory");
+                } catch (IOException e) {
+                    throw new DeploymentException("Unable to create a temporary working directory", e);
                 }
             }
             try {
@@ -300,6 +309,12 @@ public class WarBasedAxisConfigurator extends DeploymentEngine implements AxisCo
         } catch (MalformedURLException e) {
             log.info(e.getMessage());
         }
+    }
+
+    @Override
+    public void cleanup() {
+        super.cleanup();
+        FileUtils.deleteQuietly(privateTempDir);
     }
 
     //To engage globally listed modules
