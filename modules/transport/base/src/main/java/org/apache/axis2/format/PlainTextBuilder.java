@@ -98,12 +98,6 @@ public class PlainTextBuilder implements TextMessageBuilder, DataSourceMessageBu
         
         OMFactory factory = OMAbstractFactory.getOMFactory();
         QName wrapperQName = getWrapperQName(msgContext);
-        // The ceiling travels with the stream, as in UnknownContentBuilder:
-        // the text is materialised when the service reads it, and without a
-        // bound an anonymous caller sizes that allocation.
-        long maxRequestSize = RequestSizeLimits.resolve(msgContext,
-                RequestSizeLimits.SOAP_MAX_REQUEST_SIZE,
-                RequestSizeLimits.DEFAULT_SOAP_MAX_REQUEST_SIZE);
         return factory.createOMElement(new WrappedTextNodeOMDataSourceFromReader(wrapperQName,
                 reader), wrapperQName);
     }
@@ -124,12 +118,6 @@ public class PlainTextBuilder implements TextMessageBuilder, DataSourceMessageBu
         OMFactory factory = OMAbstractFactory.getOMFactory();
         Charset cs = Charset.forName(BuilderUtil.getCharSetEncoding(contentType));
         QName wrapperQName = getWrapperQName(msgContext);
-        // The ceiling travels with the stream, as in UnknownContentBuilder:
-        // the text is materialised when the service reads it, and without a
-        // bound an anonymous caller sizes that allocation.
-        long maxRequestSize = RequestSizeLimits.resolve(msgContext,
-                RequestSizeLimits.SOAP_MAX_REQUEST_SIZE,
-                RequestSizeLimits.DEFAULT_SOAP_MAX_REQUEST_SIZE);
         return factory.createOMElement(new WrappedTextNodeOMDataSourceFromDataSource(wrapperQName,
                 dataSource, cs), wrapperQName);
     }
