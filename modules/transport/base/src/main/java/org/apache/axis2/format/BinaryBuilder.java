@@ -31,6 +31,8 @@ import org.apache.axiom.om.OMElement;
 import org.apache.axiom.om.OMFactory;
 import org.apache.axiom.util.activation.DataHandlerUtils;
 import org.apache.axis2.AxisFault;
+import org.apache.axis2.builder.BoundedInputStream;
+import org.apache.axis2.builder.RequestSizeLimits;
 import org.apache.axis2.context.MessageContext;
 import org.apache.axis2.description.Parameter;
 import org.apache.commons.io.IOUtils;
@@ -68,9 +70,16 @@ public class BinaryBuilder implements DataSourceMessageBuilder {
                                      String contentType,
                                      MessageContext msgContext) throws AxisFault {
         // TODO: this could be further optimized by deferring the read operation
+        // Bounded for the same reason as the other builders that read the
+        // transport stream directly: this one copies the whole body into a
+        // byte[], so without a ceiling an anonymous caller sizes the allocation.
+        long maxRequestSize = RequestSizeLimits.resolve(msgContext,
+                RequestSizeLimits.SOAP_MAX_REQUEST_SIZE,
+                RequestSizeLimits.DEFAULT_SOAP_MAX_REQUEST_SIZE);
         byte[] msgBytes;
         try {
-            msgBytes = IOUtils.toByteArray(inputStream);
+            msgBytes = IOUtils.toByteArray(
+                    BoundedInputStream.wrap(inputStream, maxRequestSize));
         } catch (IOException ex) {
             throw new AxisFault("Unable to read message payload", ex);
         }
