@@ -51,6 +51,7 @@ import java.io.FileOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.URL;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 
@@ -1440,7 +1441,8 @@ public class WSDLWrapperSaveImpl implements WSDLWrapperImpl {
         // make sure there is a file to use for saving the wsdl definition
         if (savedDefinitionFile == null) {
             try {
-                savedDefinitionFile = File.createTempFile("wsdlDef_", null);
+                // only accessible by the owner, unlike with File.createTempFile
+                savedDefinitionFile = Files.createTempFile("wsdlDef_", null).toFile();
                 savedFilename = savedDefinitionFile.getName();
                 log.debug(myClassName + ".save(): temp file = [" + savedFilename + "]");
             }
