@@ -33,6 +33,8 @@ import org.apache.axiom.om.OMFactory;
 import org.apache.axiom.om.ds.WrappedTextNodeOMDataSourceFromReader;
 import org.apache.axiom.om.ds.activation.WrappedTextNodeOMDataSourceFromDataSource;
 import org.apache.axis2.AxisFault;
+import org.apache.axis2.builder.BoundedInputStream;
+import org.apache.axis2.builder.RequestSizeLimits;
 import org.apache.axis2.builder.BuilderUtil;
 import org.apache.axis2.context.MessageContext;
 import org.apache.axis2.description.Parameter;
@@ -73,9 +75,16 @@ public class PlainTextBuilder implements TextMessageBuilder, DataSourceMessageBu
         OMFactory factory = OMAbstractFactory.getOMFactory();
         String charSetEnc = BuilderUtil.getCharSetEncoding(contentType);
         QName wrapperQName = getWrapperQName(msgContext);
+        // The ceiling travels with the stream, as in UnknownContentBuilder:
+        // the text is materialised when the service reads it, and without a
+        // bound an anonymous caller sizes that allocation.
+        long maxRequestSize = RequestSizeLimits.resolve(msgContext,
+                RequestSizeLimits.SOAP_MAX_REQUEST_SIZE,
+                RequestSizeLimits.DEFAULT_SOAP_MAX_REQUEST_SIZE);
         Reader reader;
         try {
-            reader = new InputStreamReader(inputStream, charSetEnc);
+            reader = new InputStreamReader(
+                    BoundedInputStream.wrap(inputStream, maxRequestSize), charSetEnc);
         } catch (UnsupportedEncodingException ex) {
             throw new AxisFault("Unsupported encoding: " + charSetEnc, ex);
         }
