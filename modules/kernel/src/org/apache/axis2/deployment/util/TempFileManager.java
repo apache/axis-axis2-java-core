@@ -24,8 +24,10 @@ import java.io.File;
 import java.io.FileFilter;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -75,19 +77,12 @@ public class TempFileManager {
             // Initialize your temp directory. You use the java temp directory
             // property, so you are sure to find the files on the next run.
             String tmpDirName = System.getProperty("java.io.tmpdir");
-            File tmpDir = File.createTempFile(TEMP_DIR_PREFIX, ".tmp",
-                                              new File(tmpDirName));
-
-            // Delete the file if one was automatically created by the JVM.
-            // You are going to use the name of the file as a directory name,
-            // so you do not want the file laying around.
-            tmpDir.delete();
 
             // Create a lock before creating the directory so
             // there is no race condition with another application trying
-            // to clean your temp dir.
-            File lockFile = new File(tmpDirName, tmpDir.getName() + ".lck");
-            lockFile.createNewFile();
+            // to clean your temp dir. The directory is named after the lock.
+            File lockFile = File.createTempFile(TEMP_DIR_PREFIX, ".tmp" + LOCK_SUFFIX,
+                                                new File(tmpDirName));
 
             // Set the lock file to delete on exit so it is properly cleaned
             // by the JVM. This will allow the TempFileManager to clean
@@ -95,9 +90,16 @@ public class TempFileManager {
             lockFile.deleteOnExit();
 
             // Make a temp directory that you will use for all future requests.
-            if (!tmpDir.mkdirs()) {
-                throw new IOException("Unable to create temporary directory:"
-                                      + tmpDir.getAbsolutePath());
+            // The system temp directory may be shared with other users and JARs
+            // are loaded from this directory, so only the owner gets access to it.
+            String lockName = lockFile.getName();
+            File tmpDir = new File(tmpDirName, lockName.substring(
+                    0, lockName.length() - LOCK_SUFFIX.length()));
+            if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+                Files.createDirectory(tmpDir.toPath(), PosixFilePermissions.asFileAttribute(
+                        PosixFilePermissions.fromString("rwx------")));
+            } else {
+                Files.createDirectory(tmpDir.toPath());
             }
 
             sTmpDir = tmpDir;
@@ -171,6 +173,9 @@ public class TempFileManager {
     /** The prefix for the temp directory in the system temp directory */
     private final static String TEMP_DIR_PREFIX = "axis2-tmp-";
 
+    /** The suffix added to the name of a temp directory to get the name of its lock file */
+    private final static String LOCK_SUFFIX = ".lck";
+
     /** The temp directory to generate all files in */
     private static File sTmpDir = null;
 
@@ -201,7 +206,7 @@ public class TempFileManager {
         if (tmpFiles != null) {
             for (File tmpFile : tmpFiles) {
                 // Create a file to represent the lock and test.
-                File lockFile = new File(tmpFile.getParent(), tmpFile.getName() + ".lck");
+                File lockFile = new File(tmpFile.getParent(), tmpFile.getName() + LOCK_SUFFIX);
                 if (!lockFile.exists()) {
                     // Delete the contents of the directory since
                     // it is no longer locked.

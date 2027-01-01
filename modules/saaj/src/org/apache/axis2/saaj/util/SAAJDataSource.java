@@ -32,6 +32,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -209,11 +211,12 @@ public class SAAJDataSource implements jakarta.activation.DataSource {
                         }
                     }
 
-                    diskCacheFile = java.io.File.createTempFile("Axis", ".att",
-                                                                (attachementDir == null)
-                                                                        ? null
-                                                                        : new File(
-                                                                        attachementDir));
+                    // Attachments are only readable by the owner, unlike with
+                    // File.createTempFile.
+                    diskCacheFile = ((attachementDir == null || attachementDir.equals(""))
+                            ? Files.createTempFile("Axis", ".att")
+                            : Files.createTempFile(Paths.get(attachementDir), "Axis", ".att"))
+                            .toFile();
                     cachediskstream = new BufferedOutputStream(new FileOutputStream(diskCacheFile));
                     int listsz = ml.size();
 
