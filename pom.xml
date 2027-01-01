@@ -1155,9 +1155,15 @@
                     <version>3.9.0</version>
                 </plugin>
                 <plugin>
-                    <groupId>com.github.veithen.maven</groupId>
-                    <artifactId>xjc-maven-plugin</artifactId>
-                    <version>0.2.1</version>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>jaxb2-maven-plugin</artifactId>
+                    <version>4.3.1</version>
+                    <configuration>
+                        <!-- Episode files would otherwise be added to the project resources. -->
+                        <generateEpisode>false</generateEpisode>
+                        <!-- The header contains a timestamp. -->
+                        <noGeneratedHeaderComments>true</noGeneratedHeaderComments>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>com.github.veithen.maven</groupId>
