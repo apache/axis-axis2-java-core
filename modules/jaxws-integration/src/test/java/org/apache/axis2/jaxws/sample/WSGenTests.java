@@ -20,16 +20,25 @@
 package org.apache.axis2.jaxws.sample;
 
 import org.apache.axis2.jaxws.TestLogger;
+import org.apache.axis2.jaxws.sample.wsgen.WSGenImpl;
 import org.apache.axis2.jaxws.sample.wsgen.client.WSGenInterface;
 import org.apache.axis2.jaxws.sample.wsgen.client.WSGenService;
 import org.apache.axis2.testutils.Axis2Server;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.IOUtils;
 import org.junit.ClassRule;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import jakarta.xml.ws.BindingProvider;
+
+import java.io.File;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 public class WSGenTests {
     @ClassRule
@@ -61,6 +70,30 @@ public class WSGenTests {
         } catch(Exception e) {
             e.printStackTrace();
             fail("We should not get an exception, but we did: " + e);
+        }
+    }
+
+    /**
+     * The service has no WSDL of its own. The generated one is served, not a file that
+     * was put under a predictable name in java.io.tmpdir.
+     */
+    @Test
+    public void testGeneratedWSDLIsServed() throws Exception {
+        File planted = new File(System.getProperty("java.io.tmpdir"),
+                "_axis2" + WSGenImpl.class.getName() + "_WSGenService");
+        FileUtils.write(new File(planted, "other.wsdl"),
+                "<definitions xmlns='http://schemas.xmlsoap.org/wsdl/' targetNamespace='urn:planted'/>",
+                StandardCharsets.UTF_8);
+        try {
+            HttpURLConnection connection = (HttpURLConnection) new URL(
+                    "http://localhost:" + server.getPort() + "/axis2/services/WSGenService?wsdl")
+                    .openConnection();
+            assertEquals(200, connection.getResponseCode());
+            String wsdl = IOUtils.toString(connection.getInputStream(), StandardCharsets.UTF_8);
+            assertTrue(wsdl, wsdl.contains("operation name=\"echoString\""));
+            assertEquals("planted directory was written to", 1, planted.list().length);
+        } finally {
+            FileUtils.deleteDirectory(planted);
         }
     }
 }
